@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ApexFit — Performance, Santé & Garmin 265</title>
+  <title>ApexFit — Performance & Santé</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -65,6 +65,49 @@
     #demo-svg-stage canvas { display: block; border-radius: 0.75rem; }
     #demo-phase-indicator { transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
     .demo-paused * { animation-play-state: paused !important; }
+
+    /* Transitions entre onglets */
+    @keyframes tab-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-content.tab-enter { animation: tab-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .nav-btn, .mobile-nav-btn {
+      transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .nav-btn:active, .mobile-nav-btn:active { transform: scale(0.94); }
+    .nav-btn.is-active { box-shadow: 0 4px 16px rgba(16, 185, 129, 0.22); }
+    .mobile-nav-btn { position: relative; }
+    .mobile-nav-btn::after {
+      content: ''; position: absolute; left: 50%; bottom: 1px; width: 18px; height: 3px;
+      border-radius: 9999px; background: #10b981;
+      transform: translateX(-50%) scaleX(0); opacity: 0;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .mobile-nav-btn.is-active::after { transform: translateX(-50%) scaleX(1); opacity: 1; }
+    .mobile-nav-btn.is-active { transform: translateY(-2px); }
+    .mobile-nav-btn .nav-ico { display: inline-block; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    .mobile-nav-btn.is-active .nav-ico { transform: scale(1.18); }
+
+    /* Aération Séances & Nutrition */
+    #tab-workout .glass-card, #tab-nutrition .glass-card { padding: 1.5rem; border-radius: 1.5rem; }
+    @media (min-width: 640px) {
+      #tab-workout .glass-card, #tab-nutrition .glass-card { padding: 1.75rem; }
+    }
+    .big-number { font-size: 2.25rem; line-height: 1.1; font-weight: 800; color: #fff; }
+    .watch-input {
+      width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1rem; padding: 0.85rem 1rem; font-size: 1.125rem; font-weight: 700;
+      color: #fff; text-align: center; outline: none; transition: border-color 0.2s ease;
+    }
+    .watch-input:focus { border-color: #06b6d4; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tab-content.tab-enter { animation: none; }
+      .nav-btn, .mobile-nav-btn, .mobile-nav-btn::after, .mobile-nav-btn .nav-ico { transition: none; }
+      .mobile-nav-btn.is-active { transform: none; }
+      .pulse-ring { animation: none; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-24 lg:pb-8">
@@ -83,31 +126,20 @@
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">ApexFit</h1>
-          <p class="text-[10px] text-gray-400 font-medium hidden sm:block">Performance • Santé • Garmin 265</p>
+          <p class="text-[10px] text-gray-400 font-medium hidden sm:block">Performance • Santé • Suivi montre</p>
         </div>
       </div>
 
       <!-- Desktop Navigation -->
       <nav class="hidden lg:flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-white/5" id="desktop-nav">
         <button data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">Tableau de bord</button>
-        <button data-tab="workout" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">Feuille d'exercices</button>
+        <button data-tab="workout" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">Séances</button>
         <button data-tab="library" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">Bibliothèque</button>
         <button data-tab="injuries" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
           Blessures <span id="injury-badge-desktop" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">0</span>
         </button>
         <button data-tab="nutrition" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">Nutrition</button>
-        <button data-tab="garmin" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
-          <span id="garmin-dot-desktop" class="w-2 h-2 rounded-full bg-gray-500"></span>
-          Garmin 265
-        </button>
       </nav>
-
-      <!-- Live Garmin Mini Pill -->
-      <button onclick="switchTab('garmin')" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/10 hover:border-cyan-500/50 transition text-xs font-medium">
-        <span id="header-hr-icon" class="text-rose-500">♥</span>
-        <span id="header-hr-value" class="font-bold text-white">--</span>
-        <span class="text-gray-400 hidden sm:inline">bpm</span>
-      </button>
     </div>
   </header>
 
@@ -158,11 +190,11 @@
 
         <div class="glass-card rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-medium text-gray-400">Récupération Garmin</span>
+            <span class="text-xs font-medium text-gray-400">Calories brûlées (montre)</span>
             <span class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center text-sm">⌚</span>
           </div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-white"><span id="kpi-recovery">82</span><span class="text-sm font-medium text-gray-400">/100</span></div>
-          <p id="kpi-recovery-label" class="text-[11px] text-emerald-400 mt-1 font-medium">Prêt à performer</p>
+          <div class="text-2xl sm:text-3xl font-extrabold text-white"><span id="kpi-watch-cal">0</span> <span class="text-sm font-medium text-gray-400">kcal</span></div>
+          <p id="kpi-watch-label" class="text-[11px] text-gray-400 mt-1 font-medium">Saisie manuelle après la séance</p>
         </div>
       </div>
 
@@ -220,11 +252,11 @@
     </section>
 
     <!-- ==================== TAB 2: WORKOUT SHEET ==================== -->
-    <section id="tab-workout" class="tab-content hidden space-y-5">
+    <section id="tab-workout" class="tab-content hidden space-y-8">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-2xl font-bold text-white">Feuille d'exercices</h2>
-          <p class="text-sm text-gray-400">Gérez vos séries, charges et votre temps de travail par rapport au repos.</p>
+          <h2 class="text-3xl font-extrabold text-white">Séances</h2>
+          <p class="text-sm text-gray-400 mt-1">Votre séance du jour, vos séries et charges, puis les données de votre montre en fin de séance.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="workout-location-select" onchange="changeWorkoutLocation(this.value)" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
@@ -301,6 +333,43 @@
           + Ajouter un exercice depuis la bibliothèque
         </button>
       </div>
+
+      <!-- Saisie manuelle des données montre -->
+      <div class="glass-card rounded-3xl border border-cyan-500/20">
+        <h3 class="text-xl font-extrabold text-white flex items-center gap-2">⌚ Suivi montre connectée</h3>
+        <p class="text-sm text-gray-400 mt-1 mb-6">Après la séance, lisez ces chiffres sur votre montre et saisissez-les ici. Ils seront attachés à la séance du jour, sans déconnecter la montre de son application.</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <label class="block">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Durée (min)</span>
+            <input id="watch-duration" type="number" min="0" max="1440" inputmode="numeric" placeholder="60" class="watch-input">
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">FC moyenne (bpm)</span>
+            <input id="watch-hr-avg" type="number" min="30" max="230" inputmode="numeric" placeholder="125" class="watch-input">
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">FC max (bpm)</span>
+            <input id="watch-hr-max" type="number" min="30" max="240" inputmode="numeric" placeholder="158" class="watch-input">
+          </label>
+          <label class="block">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Calories brûlées</span>
+            <input id="watch-calories" type="number" min="0" max="10000" inputmode="numeric" placeholder="340" class="watch-input">
+          </label>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4 mt-6">
+          <button onclick="saveWatchData()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-bold text-sm hover:opacity-95 transition">Enregistrer les données montre</button>
+          <p id="watch-summary" class="text-sm text-gray-400">Aucune donnée montre saisie aujourd’hui.</p>
+        </div>
+      </div>
+
+      <!-- Historique des séances -->
+      <div class="glass-card rounded-3xl">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="text-xl font-extrabold text-white">Historique des séances</h3>
+          <button onclick="clearHistoryPrompt()" class="text-xs text-gray-400 hover:text-rose-400 transition">Réinitialiser</button>
+        </div>
+        <div id="sessions-history-list" class="space-y-3"></div>
+      </div>
     </section>
 
     <!-- ==================== TAB 3: LIBRARY ==================== -->
@@ -341,7 +410,7 @@
     <section id="tab-injuries" class="tab-content hidden space-y-5">
       <div>
         <h2 class="text-2xl font-bold text-white">Blessures & Adaptation intelligente</h2>
-        <p class="text-sm text-gray-400">Indiquez vos zones sensibles. ApexFit adaptera automatiquement votre bibliothèque et votre feuille d'exercices.</p>
+        <p class="text-sm text-gray-400">Indiquez vos zones sensibles. ApexFit adaptera automatiquement votre bibliothèque et votre séance.</p>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -353,17 +422,17 @@
           </h3>
           <div id="injury-summary-box" class="space-y-3 text-sm text-gray-300"></div>
           <div class="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-200 leading-relaxed">
-            <strong>Comment ça marche ?</strong> Dès qu'une blessure est active, les exercices sollicitant fortement la zone apparaissent en orange ou rouge dans la bibliothèque et la feuille d'exercices avec un bouton <em>« Remplacer par une alternative sûre »</em>.
+            <strong>Comment ça marche ?</strong> Dès qu'une blessure est active, les exercices sollicitant fortement la zone apparaissent en orange ou rouge dans la bibliothèque et la séance avec un bouton <em>« Remplacer par une alternative sûre »</em>.
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 5: NUTRITION ==================== -->
-    <section id="tab-nutrition" class="tab-content hidden space-y-5">
+    <section id="tab-nutrition" class="tab-content hidden space-y-8">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-2xl font-bold text-white">Suivi Nutrition & Hydratation</h2>
+          <h2 class="text-3xl font-extrabold text-white">Nutrition</h2>
           <p class="text-sm text-gray-400">Calculez vos besoins, enregistrez vos repas et suivez votre hydratation.</p>
         </div>
         <select id="nutrition-goal-select" onchange="updateNutritionGoal(this.value)" class="bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
@@ -371,6 +440,30 @@
           <option value="masse">💪 Prise de masse (2900 kcal)</option>
           <option value="seche">🔥 Sèche (2050 kcal)</option>
         </select>
+      </div>
+
+      <!-- Bilan ingérées / brûlées -->
+      <div class="glass-card rounded-3xl border border-amber-500/20">
+        <h3 class="text-xl font-extrabold text-white mb-1">Bilan calories du jour</h3>
+        <p class="text-sm text-gray-400 mb-6">Ce que vous avez mangé, face à ce que votre montre a mesuré pendant la séance.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="rounded-2xl bg-slate-900/70 border border-white/5 p-5 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Ingérées</div>
+            <div class="big-number"><span id="nutri-intake">0</span></div>
+            <div class="text-xs text-gray-400 mt-1">kcal</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/70 border border-white/5 p-5 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Brûlées (montre)</div>
+            <div class="big-number text-amber-400"><span id="nutri-burned">0</span></div>
+            <div class="text-xs text-gray-400 mt-1">kcal</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/70 border border-white/5 p-5 text-center">
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Bilan net</div>
+            <div class="big-number text-emerald-400"><span id="nutri-net">0</span></div>
+            <div class="text-xs text-gray-400 mt-1">kcal</div>
+          </div>
+        </div>
+        <p id="nutri-balance-text" class="text-sm text-gray-300 mt-5"></p>
       </div>
 
       <!-- Calories & Macros Progress -->
@@ -457,106 +550,24 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6: GARMIN FORERUNNER 265 ==================== -->
-    <section id="tab-garmin" class="tab-content hidden space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-2xl font-bold text-white flex items-center gap-2">
-            Garmin Forerunner 265
-            <span id="garmin-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-gray-400 border border-white/10">Déconnectée</span>
-          </h2>
-          <p class="text-sm text-gray-400">Connexion Bluetooth native (Service FC 0x180D) ou Mode Simulation temps réel.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Connection Panel -->
-        <div class="glass-card rounded-2xl p-6 flex flex-col items-center text-center justify-between gap-5 cyan-glow">
-          <div class="relative w-36 h-36 rounded-full bg-slate-900 border-4 border-slate-700 flex flex-col items-center justify-center shadow-2xl">
-            <div id="garmin-pulse-ring" class="hidden absolute inset-0 rounded-full border-2 border-cyan-400 pulse-ring"></div>
-            <span class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold mb-1">Forerunner 265</span>
-            <div class="text-4xl font-extrabold text-white leading-none" id="garmin-watch-hr">--</div>
-            <span class="text-[11px] text-rose-400 font-semibold mt-1" id="garmin-zone-label">Zone --</span>
-          </div>
-
-          <div class="w-full space-y-2.5">
-            <button onclick="connectGarminBluetooth()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 font-bold text-sm hover:opacity-95 transition flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 7.5l10.5 9-5.25 4.5V3l5.25 4.5-10.5 9"/></svg>
-              Connecter en Bluetooth
-            </button>
-            <button id="sim-toggle-btn" onclick="toggleGarminSimulation()" class="w-full py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold text-sm transition">
-              ▶ Activer Mode Simulation 265
-            </button>
-            <p class="text-[11px] text-gray-400">Sur votre montre : <em>Paramètres → Capteurs → Diffuser la FC</em> pour le Bluetooth direct.</p>
-          </div>
-        </div>
-
-        <!-- Live Metrics -->
-        <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <div class="glass-card rounded-2xl p-4">
-            <span class="text-xs text-gray-400">Fréquence Cardiaque</span>
-            <div class="text-2xl font-extrabold text-rose-400 mt-1"><span id="garmin-metric-hr">--</span> <span class="text-xs text-gray-400">bpm</span></div>
-            <p id="garmin-metric-zone-desc" class="text-[11px] text-gray-400 mt-1">En attente...</p>
-          </div>
-          <div class="glass-card rounded-2xl p-4">
-            <span class="text-xs text-gray-400">Body Battery</span>
-            <div class="text-2xl font-extrabold text-cyan-400 mt-1"><span id="garmin-metric-bb">82</span><span class="text-xs text-gray-400">/100</span></div>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
-              <div id="garmin-bb-bar" class="h-full bg-cyan-400 transition-all" style="width: 82%"></div>
-            </div>
-          </div>
-          <div class="glass-card rounded-2xl p-4">
-            <span class="text-xs text-gray-400">Statut VFC (HRV)</span>
-            <div class="text-2xl font-extrabold text-emerald-400 mt-1"><span id="garmin-metric-hrv">64</span> <span class="text-xs text-gray-400">ms</span></div>
-            <p class="text-[11px] text-emerald-400 mt-1">Équilibré</p>
-          </div>
-          <div class="glass-card rounded-2xl p-4">
-            <span class="text-xs text-gray-400">Calories actives</span>
-            <div class="text-2xl font-extrabold text-amber-400 mt-1"><span id="garmin-metric-cal">340</span> <span class="text-xs text-gray-400">kcal</span></div>
-            <p class="text-[11px] text-gray-400 mt-1">Aujourd'hui</p>
-          </div>
-          <div class="glass-card rounded-2xl p-4 col-span-2">
-            <span class="text-xs text-gray-400">État d'entraînement</span>
-            <div class="text-xl font-extrabold text-white mt-1">Productif</div>
-            <p class="text-xs text-gray-400 mt-1">Votre charge aiguë et votre récupération sont optimales pour progresser.</p>
-          </div>
-
-          <!-- Export Section -->
-          <div class="glass-card rounded-2xl p-4 col-span-2 sm:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h4 class="text-sm font-bold text-white">Synchroniser vers Garmin Connect</h4>
-              <p class="text-xs text-gray-400">Exportez votre séance active au format standard .TCX ou .JSON.</p>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="exportGarminData('json')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-white transition">Export .JSON</button>
-              <button onclick="exportGarminData('tcx')" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition">Export .TCX</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <!-- Mobile Bottom Navigation -->
   <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-card border-t border-white/10 px-2 py-1.5 flex items-center justify-around">
     <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium">
-      <span class="text-lg">📊</span><span>Accueil</span>
+      <span class="text-lg nav-ico">📊</span><span>Accueil</span>
     </button>
     <button data-tab="workout" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium">
-      <span class="text-lg">⏱️</span><span>Séance</span>
+      <span class="text-lg nav-ico">⏱️</span><span>Séances</span>
     </button>
     <button data-tab="library" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium">
-      <span class="text-lg">📚</span><span>Exos</span>
+      <span class="text-lg nav-ico">📚</span><span>Exos</span>
     </button>
     <button data-tab="injuries" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium">
-      <span class="text-lg">🩹</span><span>Santé</span>
+      <span class="text-lg nav-ico">🩹</span><span>Santé</span>
     </button>
     <button data-tab="nutrition" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium">
-      <span class="text-lg">🥗</span><span>Nutri</span>
-    </button>
-    <button data-tab="garmin" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium">
-      <span class="text-lg">⌚</span><span>265</span>
+      <span class="text-lg nav-ico">🥗</span><span>Nutri</span>
     </button>
   </nav>
 
@@ -604,9 +615,6 @@
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Secondaires</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> Articulations / Charge</span>
             </div>
-            <a id="modal-sp-link" href="https://www.superphysique.org/exercices" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold transition">
-              Voir la fiche &amp; vidéo sur SuperPhysique.org ↗
-            </a>
           </div>
         </div>
 
@@ -661,11 +669,8 @@
       <div class="px-5 py-3.5 border-t border-white/10 bg-slate-900/80 flex flex-wrap items-center justify-between gap-2">
         <button onclick="closeExerciseModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-gray-300 transition">Fermer</button>
         <div class="flex flex-wrap items-center gap-2">
-          <a id="modal-footer-sp-link" href="https://www.superphysique.org/exercices" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/30 text-amber-300 text-xs font-bold transition">
-            SuperPhysique.org ↗
-          </a>
           <button id="modal-add-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold text-xs sm:text-sm hover:opacity-95 transition">
-            + Ajouter à la feuille du jour
+            + Ajouter à la séance du jour
           </button>
         </div>
       </div>
@@ -904,11 +909,6 @@
     let restCountdown = 90;
     let restPreset = 90;
 
-    // Garmin variables
-    let garminSimInterval = null;
-    let garminConnected = false;
-    let garminHr = null;
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -985,24 +985,33 @@
 
     // ==================== NAVIGATION ====================
     function switchTab(tabId) {
+      const validTabs = ['dashboard', 'workout', 'library', 'injuries', 'nutrition'];
+      if (!validTabs.includes(tabId)) tabId = 'dashboard';
       state.activeTab = tabId;
-      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      document.querySelectorAll('.tab-content').forEach(sec => {
+        sec.classList.add('hidden');
+        sec.classList.remove('tab-enter');
+      });
       const target = document.getElementById(`tab-${tabId}`);
-      if (target) target.classList.remove('hidden');
+      if (target) {
+        target.classList.remove('hidden');
+        void target.offsetWidth; // relance l'animation d'entrée
+        target.classList.add('tab-enter');
+      }
 
       // Update Desktop nav styles
       document.querySelectorAll('.nav-btn').forEach(btn => {
         if (btn.dataset.tab === tabId) {
-          btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-all';
+          btn.className = 'nav-btn is-active px-3.5 py-2 rounded-lg text-sm font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
         } else {
-          btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition-all';
+          btn.className = 'nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white border border-transparent';
         }
       });
 
       // Update Mobile nav styles
       document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
         if (btn.dataset.tab === tabId) {
-          btn.className = 'mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-bold text-emerald-400 bg-emerald-500/10';
+          btn.className = 'mobile-nav-btn is-active flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-bold text-emerald-400 bg-emerald-500/10';
         } else {
           btn.className = 'mobile-nav-btn flex flex-col items-center gap-0.5 py-1 px-2 rounded-lg text-[10px] font-medium text-gray-400';
         }
@@ -1014,11 +1023,137 @@
       if (tabId === 'library') renderLibrary();
       if (tabId === 'injuries') renderInjuries();
       if (tabId === 'nutrition') renderNutrition();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+
+    // ==================== DONNÉES MONTRE (saisie manuelle) ====================
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTodayWatch() {
+      const today = todayISO();
+      const withWatch = state.sessions.filter(s => s.date === today && s.watch);
+      return withWatch.length ? withWatch[withWatch.length - 1].watch : null;
+    }
+
+    function getTodayBurnedCalories() {
+      const today = todayISO();
+      return state.sessions
+        .filter(s => s.date === today && s.watch && s.watch.calories)
+        .reduce((acc, s) => acc + s.watch.calories, 0);
+    }
+
+    function readWatchInputs() {
+      const num = id => {
+        const el = document.getElementById(id);
+        const v = el ? parseInt(el.value, 10) : NaN;
+        return Number.isFinite(v) && v > 0 ? v : null;
+      };
+      const watch = {
+        durationMin: num('watch-duration'),
+        hrAvg: num('watch-hr-avg'),
+        hrMax: num('watch-hr-max'),
+        calories: num('watch-calories')
+      };
+      return Object.values(watch).some(v => v !== null) ? watch : null;
+    }
+
+    function validateWatch(watch) {
+      if (!watch) return 'Saisissez au moins une donnée de votre montre.';
+      if (watch.hrAvg && watch.hrMax && watch.hrMax < watch.hrAvg) {
+        return 'La FC max ne peut pas être inférieure à la FC moyenne.';
+      }
+      return null;
+    }
+
+    function attachWatchToToday(watch) {
+      const today = todayISO();
+      // Réutilise la séance du jour la plus récente, sinon en crée une
+      let session = [...state.sessions].reverse().find(s => s.date === today);
+      if (!session) {
+        session = {
+          id: Date.now(), date: today,
+          title: `Séance ${state.workoutLocation === 'salle' ? 'Salle de sport' : 'Maison'}`,
+          volume: 0, workSec: 0, restSec: 0, setsDone: 0
+        };
+        state.sessions.push(session);
+      }
+      session.watch = watch;
+      return session;
+    }
+
+    function formatWatchSummary(watch) {
+      if (!watch) return 'Aucune donnée montre saisie aujourd’hui.';
+      const parts = [];
+      if (watch.durationMin) parts.push(`${watch.durationMin} min`);
+      if (watch.hrAvg) parts.push(`FC moy. ${watch.hrAvg} bpm`);
+      if (watch.hrMax) parts.push(`FC max ${watch.hrMax} bpm`);
+      if (watch.calories) parts.push(`${watch.calories} kcal brûlées`);
+      return `Aujourd’hui : ${parts.join(' • ')}`;
+    }
+
+    function saveWatchData() {
+      const watch = readWatchInputs();
+      const error = validateWatch(watch);
+      if (error) { showToast(error, 'warn'); return; }
+      attachWatchToToday(watch);
+      saveState();
+      renderSessionsHistory();
+      document.getElementById('watch-summary').textContent = formatWatchSummary(watch);
+      showToast('Données montre enregistrées pour la séance du jour !', 'success');
+    }
+
+    function prefillWatchInputs() {
+      const watch = getTodayWatch();
+      const summary = document.getElementById('watch-summary');
+      if (summary) summary.textContent = formatWatchSummary(watch);
+      if (!watch) return;
+      const fields = { 'watch-duration': watch.durationMin, 'watch-hr-avg': watch.hrAvg, 'watch-hr-max': watch.hrMax, 'watch-calories': watch.calories };
+      Object.entries(fields).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && !el.value && val) el.value = val;
+      });
+    }
+
+    function sessionHistoryHTML() {
+      if (state.sessions.length === 0) {
+        return `<p class="text-sm text-gray-500 text-center py-6">Aucune séance enregistrée. Lancez votre première séance !</p>`;
+      }
+      return [...state.sessions].reverse().map(s => {
+        const t = (s.workSec || 0) + (s.restSec || 0);
+        const ratioText = t > 0 ? `${Math.round((s.workSec / t) * 100)}% effort` : 'N/A';
+        const watchChips = s.watch ? `
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                ${s.watch.durationMin ? `<span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-[11px] font-bold">⌚ ${s.watch.durationMin} min</span>` : ''}
+                ${s.watch.hrAvg ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[11px] font-bold">♥ moy. ${s.watch.hrAvg} bpm</span>` : ''}
+                ${s.watch.hrMax ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 text-[11px] font-bold">♥ max ${s.watch.hrMax} bpm</span>` : ''}
+                ${s.watch.calories ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-bold">🔥 ${s.watch.calories} kcal</span>` : ''}
+              </div>` : '';
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-2xl bg-slate-900/70 border border-white/5 hover:border-emerald-500/30 transition">
+            <div>
+              <div class="font-bold text-sm text-white">${s.title}</div>
+              <div class="text-xs text-gray-400">${s.date} • ${s.setsDone || 0} séries • Ratio : ${ratioText}</div>
+              ${watchChips}
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold">${(s.volume || 0).toLocaleString('fr-FR')} kg</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSessionsHistory() {
+      const el = document.getElementById('sessions-history-list');
+      if (el) el.innerHTML = sessionHistoryHTML();
+    }
 
     // ==================== TAB 1: DASHBOARD ====================
     function renderDashboard() {
@@ -1031,6 +1166,9 @@
       document.getElementById('kpi-volume').textContent = totalVolume.toLocaleString('fr-FR');
       document.getElementById('kpi-calories').textContent = todayCalories.toLocaleString('fr-FR');
       document.getElementById('kpi-calories-target').textContent = `Objectif : ${goals.cal} kcal`;
+      const burnedToday = getTodayBurnedCalories();
+      document.getElementById('kpi-watch-cal').textContent = burnedToday.toLocaleString('fr-FR');
+      document.getElementById('kpi-watch-label').textContent = burnedToday > 0 ? 'Mesurées par la montre aujourd’hui' : 'Saisie manuelle après la séance';
 
       const latestW = state.bodyWeights.length ? state.bodyWeights[state.bodyWeights.length - 1].weight : '--';
       document.getElementById('latest-weight-display').textContent = `${latestW} kg`;
@@ -1052,27 +1190,7 @@
 
       renderProgressSVG();
 
-      // History
-      const list = document.getElementById('history-list');
-      if (state.sessions.length === 0) {
-        list.innerHTML = `<p class="text-sm text-gray-500 text-center py-6">Aucune séance enregistrée. Lancez votre première séance !</p>`;
-        return;
-      }
-      list.innerHTML = [...state.sessions].reverse().map(s => {
-        const t = (s.workSec || 0) + (s.restSec || 0);
-        const ratioText = t > 0 ? `${Math.round((s.workSec / t) * 100)}% effort` : 'N/A';
-        return `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-900/70 border border-white/5 hover:border-emerald-500/30 transition">
-            <div>
-              <div class="font-bold text-sm text-white">${s.title}</div>
-              <div class="text-xs text-gray-400">${s.date} • ${s.setsDone || 0} séries • Ratio : ${ratioText}</div>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold">${(s.volume || 0).toLocaleString('fr-FR')} kg</span>
-            </div>
-          </div>
-        `;
-      }).join('');
+      document.getElementById('history-list').innerHTML = sessionHistoryHTML();
     }
 
     function renderProgressSVG() {
@@ -1153,6 +1271,7 @@
       state.sessions = [];
       saveState();
       renderDashboard();
+      renderSessionsHistory();
       showToast('Historique réinitialisé.', 'info');
     }
 
@@ -1265,8 +1384,10 @@
       document.getElementById('workout-location-select').value = state.workoutLocation;
       const container = document.getElementById('workout-exercises-container');
 
+      renderSessionsHistory();
+      prefillWatchInputs();
       if (state.currentWorkout.length === 0) {
-        container.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-gray-400 text-sm">Votre feuille d'exercices est vide. Ajoutez des exercices ou cliquez sur « Générer séance ».</div>`;
+        container.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-gray-400 text-sm">Votre séance est vide. Ajoutez des exercices ou cliquez sur « Générer séance ».</div>`;
         return;
       }
 
@@ -1306,7 +1427,9 @@
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button onclick="openExerciseModal('${ex.id}')" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold transition">📖 Voir guide</button>
-                ${risk && ex.safeAlt ? `<button onclick="replaceWithSafeAlt(${exIdx}, '${ex.safeAlt}')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition">🔄 Alternative sûre</button>` : ''}
+                ${risk ? (findSafeAlternative(ex)
+                  ? `<button onclick="replaceWithSafeAlt(${exIdx})" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition">🔄 Remplacer par une alternative sûre : ${findSafeAlternative(ex).name}</button>`
+                  : `<span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-gray-400 text-xs font-semibold">Aucune alternative sûre pour ce groupe musculaire</span>`) : ''}
                 <button onclick="removeExerciseFromWorkout(${exIdx})" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 text-xs transition">Retirer</button>
               </div>
             </div>
@@ -1365,11 +1488,33 @@
       renderWorkout();
     }
 
-    function replaceWithSafeAlt(exIdx, safeId) {
-      state.currentWorkout[exIdx].exerciseId = safeId;
+    function findSafeAlternative(ex) {
+      if (!ex) return null;
+      const inWorkout = new Set(state.currentWorkout.map(i => i.exerciseId));
+      const isSafeSameMuscle = cand => cand && cand.id !== ex.id && cand.muscle === ex.muscle && !getExerciseRisk(cand);
+      // 1) Alternative prévue par les données, si elle est du même groupe et sûre
+      const preferred = getExerciseById(ex.safeAlt);
+      if (isSafeSameMuscle(preferred)) return preferred;
+      // 2) Sinon, autre exercice sûr du même groupe musculaire,
+      //    de préférence au même lieu et pas déjà dans la séance
+      const candidates = EXERCISE_DB.filter(isSafeSameMuscle);
+      return candidates.find(c => c.location === ex.location && !inWorkout.has(c.id))
+        || candidates.find(c => !inWorkout.has(c.id))
+        || candidates[0]
+        || null;
+    }
+
+    function replaceWithSafeAlt(exIdx) {
+      const current = getExerciseById(state.currentWorkout[exIdx].exerciseId);
+      const alt = findSafeAlternative(current);
+      if (!alt) {
+        showToast('Aucune alternative sûre pour ce groupe musculaire.', 'warn');
+        return;
+      }
+      state.currentWorkout[exIdx].exerciseId = alt.id;
       saveState();
       renderWorkout();
-      showToast('Exercice remplacé par une alternative sûre !', 'success');
+      showToast(`Remplacé par : ${alt.name}`, 'success');
     }
 
     function generateQuickWorkout() {
@@ -1406,16 +1551,32 @@
         return;
       }
 
-      const d = new Date().toISOString().split('T')[0];
-      state.sessions.push({
-        id: Date.now(),
-        date: d,
-        title: `Séance ${state.workoutLocation === 'salle' ? 'Salle de sport' : 'Maison'}`,
-        volume: Math.round(vol),
-        workSec: workSecondsTotal,
-        restSec: restSecondsTotal,
-        setsDone
-      });
+      const d = todayISO();
+      const watch = readWatchInputs();
+      const watchError = watch ? validateWatch(watch) : null;
+      if (watchError) { showToast(watchError, 'warn'); return; }
+      // Si les données montre ont été saisies avant de terminer,
+      // elles sont sur une séance du jour encore vide : on la complète.
+      const placeholder = [...state.sessions].reverse().find(s => s.date === d && s.watch && !s.setsDone && !s.volume);
+      if (placeholder) {
+        placeholder.title = `Séance ${state.workoutLocation === 'salle' ? 'Salle de sport' : 'Maison'}`;
+        placeholder.volume = Math.round(vol);
+        placeholder.workSec = workSecondsTotal;
+        placeholder.restSec = restSecondsTotal;
+        placeholder.setsDone = setsDone;
+        if (watch) placeholder.watch = watch;
+      } else {
+        state.sessions.push({
+          id: Date.now(),
+          date: d,
+          title: `Séance ${state.workoutLocation === 'salle' ? 'Salle de sport' : 'Maison'}`,
+          volume: Math.round(vol),
+          workSec: workSecondsTotal,
+          restSec: restSecondsTotal,
+          setsDone,
+          ...(watch ? { watch } : {})
+        });
+      }
       resetTimerSession();
       saveState();
       showToast(`Bravo ! Séance sauvegardée (${Math.round(vol)} kg).`, 'success');
@@ -1465,9 +1626,6 @@
                 + Ajouter
               </button>
             </div>
-            <a href="${getSuperPhysiqueUrl(ex)}" target="_blank" rel="noopener noreferrer" class="w-full py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 text-[11px] font-semibold text-amber-300 text-center transition">
-              Fiche &amp; vidéo SuperPhysique.org ↗
-            </a>
           </div>
         `;
       }).join('');
@@ -1483,7 +1641,7 @@
         ]
       });
       saveState();
-      showToast('Exercice ajouté à la feuille d’exercices !');
+      showToast('Exercice ajouté à la séance !');
     }
 
     // ==================== EXERCISE GUIDE MODAL & ANIMATED SVG ====================
@@ -1491,11 +1649,6 @@
     let demoPaused = false;
     let currentModalExId = null;
 
-    function getSuperPhysiqueUrl(ex) {
-      if (ex && ex.spUrl) return ex.spUrl;
-      const q = encodeURIComponent(ex ? ex.name : '');
-      return `https://www.superphysique.org/exercices?q=${q}`;
-    }
 
     function getMorphoDefaults(ex) {
       const m = ex.muscle;
@@ -2776,7 +2929,6 @@
       demoPaused = false;
 
       const defaults = getMorphoDefaults(ex);
-      const spUrl = getSuperPhysiqueUrl(ex);
 
       document.getElementById('modal-ex-name').textContent = ex.name;
       document.getElementById('modal-ex-muscle').textContent = ex.muscle;
@@ -2788,9 +2940,6 @@
       document.getElementById('modal-ex-safety').textContent = ex.safety || defaults.safety;
       document.getElementById('modal-ex-breathing').textContent = ex.breathing || 'Inspirez pendant la phase excentrique, expirez pendant l’effort.';
       document.getElementById('modal-ex-tempo').textContent = ex.tempo || '2-1-1-0';
-
-      document.getElementById('modal-sp-link').href = spUrl;
-      document.getElementById('modal-footer-sp-link').href = spUrl;
 
       document.getElementById('modal-ex-secondary').innerHTML = (ex.secondary || []).map(m =>
         `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/20">Secondaire : ${m}</span>`
@@ -2809,9 +2958,11 @@
         injBanner.classList.remove('hidden');
         document.getElementById('modal-injury-text').innerHTML = `⚠️ <strong>Attention blessure :</strong> cet exercice sollicite la zone <strong>${risk.zone}</strong> (${risk.severity}).`;
         const altBtn = document.getElementById('modal-safe-alt-btn');
-        if (ex.safeAlt) {
+        const safeAlt = findSafeAlternative(ex);
+        if (safeAlt) {
           altBtn.classList.remove('hidden');
-          altBtn.onclick = () => openExerciseModal(ex.safeAlt);
+          altBtn.textContent = `🔄 Remplacer par une alternative sûre : ${safeAlt.name}`;
+          altBtn.onclick = () => openExerciseModal(safeAlt.id);
         } else {
           altBtn.classList.add('hidden');
         }
@@ -2970,6 +3121,17 @@
         `).join('');
       }
 
+      const burned = getTodayBurnedCalories();
+      const net = totals.cal - burned;
+      const adjustedGoal = goals.cal + burned;
+      const remaining = adjustedGoal - totals.cal;
+      document.getElementById('nutri-intake').textContent = totals.cal.toLocaleString('fr-FR');
+      document.getElementById('nutri-burned').textContent = burned.toLocaleString('fr-FR');
+      document.getElementById('nutri-net').textContent = net.toLocaleString('fr-FR');
+      document.getElementById('nutri-balance-text').textContent = burned > 0
+        ? `Objectif du jour ajusté avec la séance : ${adjustedGoal.toLocaleString('fr-FR')} kcal (${goals.cal.toLocaleString('fr-FR')} + ${burned.toLocaleString('fr-FR')} brûlées). ${remaining >= 0 ? `Il vous reste ${remaining.toLocaleString('fr-FR')} kcal à consommer.` : `Vous dépassez l’objectif ajusté de ${Math.abs(remaining).toLocaleString('fr-FR')} kcal.`}`
+        : `Aucune calorie brûlée saisie aujourd’hui : saisissez les données de votre montre dans l’onglet Séances après l’entraînement pour ajuster l’objectif (${goals.cal.toLocaleString('fr-FR')} kcal).`;
+
       document.getElementById('water-amount').textContent = state.waterMl;
       document.getElementById('water-bar').style.width = `${Math.min(100, Math.round((state.waterMl / 2500) * 100))}%`;
     }
@@ -3022,128 +3184,6 @@
       state.waterMl = 0;
       saveState();
       renderNutrition();
-    }
-
-    // ==================== TAB 6: GARMIN FORERUNNER 265 ====================
-    function getHrZone(bpm) {
-      if (bpm < 115) return { z: 'Z1', label: 'Récupération' };
-      if (bpm < 135) return { z: 'Z2', label: 'Endurance' };
-      if (bpm < 155) return { z: 'Z3', label: 'Aérobie' };
-      if (bpm < 175) return { z: 'Z4', label: 'Seuil' };
-      return { z: 'Z5', label: 'VO2 Max' };
-    }
-
-    function updateGarminUI(bpm, connectedLabel) {
-      garminHr = bpm;
-      const zone = getHrZone(bpm);
-      document.getElementById('header-hr-value').textContent = bpm;
-      document.getElementById('garmin-watch-hr').textContent = bpm;
-      document.getElementById('garmin-metric-hr').textContent = bpm;
-      document.getElementById('garmin-zone-label').textContent = `${zone.z} • ${zone.label}`;
-      document.getElementById('garmin-metric-zone-desc').textContent = `Zone ${zone.z} (${zone.label})`;
-
-      const pill = document.getElementById('garmin-status-pill');
-      pill.textContent = connectedLabel;
-      pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-      document.getElementById('garmin-dot-desktop').className = 'w-2 h-2 rounded-full bg-emerald-400';
-      document.getElementById('garmin-pulse-ring').classList.remove('hidden');
-    }
-
-    async function connectGarminBluetooth() {
-      if (!navigator.bluetooth) {
-        showToast('Web Bluetooth non disponible sur ce navigateur. Activez le Mode Simulation !', 'warn');
-        return;
-      }
-      try {
-        showToast('Recherche de votre Garmin Forerunner 265...', 'info');
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: ['heart_rate'] }],
-          optionalServices: ['heart_rate']
-        });
-        const server = await device.gatt.connect();
-        const service = await server.getPrimaryService('heart_rate');
-        const characteristic = await service.getCharacteristic('heart_rate_measurement');
-        await characteristic.startNotifications();
-        characteristic.addEventListener('characteristicvaluechanged', (event) => {
-          const val = event.target.value;
-          const flags = val.getUint8(0);
-          const bpm = (flags & 0x01) ? val.getUint16(1, true) : val.getUint8(1);
-          updateGarminUI(bpm, 'Connectée (Bluetooth)');
-        });
-        garminConnected = true;
-        showToast('Garmin Forerunner 265 connectée en direct !', 'success');
-      } catch (e) {
-        showToast('Connexion annulée ou montre introuvable. Essayez le Mode Simulation.', 'warn');
-      }
-    }
-
-    function toggleGarminSimulation() {
-      const btn = document.getElementById('sim-toggle-btn');
-      if (garminSimInterval) {
-        clearInterval(garminSimInterval);
-        garminSimInterval = null;
-        btn.textContent = '▶ Activer Mode Simulation 265';
-        document.getElementById('garmin-status-pill').textContent = 'Déconnectée';
-        document.getElementById('garmin-status-pill').className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-gray-400 border border-white/10';
-        document.getElementById('garmin-dot-desktop').className = 'w-2 h-2 rounded-full bg-gray-500';
-        document.getElementById('garmin-pulse-ring').classList.add('hidden');
-        showToast('Simulation Garmin arrêtée.', 'info');
-        return;
-      }
-      btn.textContent = '⏹ Arrêter la Simulation';
-      let baseHr = timerMode === 'work' ? 142 : 98;
-      updateGarminUI(baseHr, 'Mode Simulation actif');
-      garminSimInterval = setInterval(() => {
-        const target = timerMode === 'work' ? 148 : 96;
-        baseHr += Math.round((target - baseHr) * 0.25 + (Math.random() * 6 - 3));
-        baseHr = Math.max(58, Math.min(188, baseHr));
-        updateGarminUI(baseHr, 'Mode Simulation actif');
-      }, 1500);
-      showToast('Mode Simulation Garmin Forerunner 265 activé !', 'success');
-    }
-
-    function exportGarminData(format) {
-      const dateStr = new Date().toISOString();
-      let content = '';
-      let mime = 'application/json';
-      let ext = 'json';
-
-      if (format === 'json') {
-        content = JSON.stringify({
-          device: 'Garmin Forerunner 265',
-          exportedAt: dateStr,
-          workoutLocation: state.workoutLocation,
-          workSeconds: workSecondsTotal,
-          restSeconds: restSecondsTotal,
-          exercises: state.currentWorkout,
-          lastHeartRate: garminHr
-        }, null, 2);
-      } else {
-        mime = 'application/xml';
-        ext = 'tcx';
-        content = `<?xml version="1.0" encoding="UTF-8"?>
-<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
-  <Activities>
-    <Activity Sport="Other">
-      <Id>${dateStr}</Id>
-      <Lap StartTime="${dateStr}">
-        <TotalTimeSeconds>${workSecondsTotal + restSecondsTotal}</TotalTimeSeconds>
-        <AverageHeartRateBpm><Value>${garminHr || 125}</Value></AverageHeartRateBpm>
-        <Notes>ApexFit Export — Garmin Forerunner 265</Notes>
-      </Lap>
-    </Activity>
-  </Activities>
-</TrainingCenterDatabase>`;
-      }
-
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `apexfit-garmin265-${dateStr.slice(0, 10)}.${ext}`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`Fichier .${ext.toUpperCase()} généré pour Garmin Connect !`, 'success');
     }
 
     // ==================== INIT ====================
